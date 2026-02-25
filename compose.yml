@@ -1,0 +1,61 @@
+name: lemp
+x-logging: &default-logging
+  logging:
+    driver: json-file
+    options:
+      max-size: ${LOGGING_MAX_SIZE}
+      max-file: ${LOGGING_MAX_FILE}
+
+services:
+  web:
+    image: ${NGINX_IMAGE_NAME}:${NGINX_IMAGE_TAG}
+    container_name: www
+    ports:
+    - 80:80
+    - 443:443
+    volumes:
+    - C:/Users/Admin Stagiaire/docker/html:/usr/share/nginx/html
+    - C:\Users\Admin Stagiaire\docker\conf-nginx:/etc/nginx/conf.d
+    networks:
+      lempnet:
+        ipv4_address: ${LEMPNET_PREFIX}.0.100
+    restart: unless-stopped
+    <<: *default-logging
+
+  php:
+    image: ${PHP_IMAGE_NAME}:${PHP_IMAGE_TAG}
+    build:
+      context: .
+    container_name: php
+    volumes:
+    - C:\Users\Admin Stagiaire\docker\html:/var/www/html
+    networks:
+      lempnet:
+        ipv4_address: ${LEMPNET_PREFIX}.0.110
+    restart: unless-stopped
+    <<: *default-logging
+
+  db:
+    image: mariadb:10.8
+    container_name: mariadb
+    networks:
+      lempnet:
+        ipv4_address: ${LEMPNET_PREFIX}.0.120
+    volumes:
+    - mariadb-data:/var/lib/mysql
+    - C:\Users\Admin Stagiaire\docker\init.d:/docker-entrypoint-initdb.d
+    environment:
+      - MARIADB_ROOT_PASSWORD=${PASSWORD}
+      - MARIADB_DATABASE=db_1
+    restart: unless-stopped
+    <<: *default-logging
+
+networks:
+  lempnet:
+    ipam:
+      config:
+      - subnet: ${LEMPNET_PREFIX}.0.0/16
+        gateway: ${LEMPNET_PREFIX}.0.254
+
+volumes:
+  mariadb-data:
